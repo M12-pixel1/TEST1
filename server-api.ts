@@ -5,6 +5,7 @@ import fstatic from '@fastify/static';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
+import { loadServerConfig } from './app/src/config/server-config.ts';
 import { PostgresRepository } from './app/src/db/pg/postgres-repository.ts';
 import { AsyncAntiEngine } from './app/src/anti/anti-engine-pg.ts';
 import { healthRoutes } from './app/src/routes/health.ts';
@@ -28,22 +29,19 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://augimo_user:a8a8d2638abfb39025937e584b367f70@localhost:5432/augimo_programa';
-const JWT_SECRET = process.env.JWT_SECRET ?? 'dev-secret-change-in-production';
-const PORT = parseInt(process.env.PORT ?? '3100', 10);
-const HOST = process.env.HOST ?? '0.0.0.0';
+const config = loadServerConfig(process.env);
 
 const fastify = Fastify({
-  logger: { level: process.env.LOG_LEVEL ?? 'info' },
+  logger: { level: config.logLevel },
 });
 
 await fastify.register(cors, {
-  origin: process.env.CORS_ORIGIN ?? '*',
+  origin: config.corsOrigin,
   credentials: true,
 });
 
 await fastify.register(fjwt, {
-  secret: JWT_SECRET,
+  secret: config.jwtSecret,
   sign: { expiresIn: '7d' },
 });
 
@@ -53,7 +51,7 @@ await fastify.register(fstatic, {
   decorateReply: true,
 });
 
-const repo = new PostgresRepository(DATABASE_URL);
+const repo = new PostgresRepository(config.databaseUrl);
 const antiEngine = new AsyncAntiEngine(repo);
 
 fastify.decorate('repo', repo);
@@ -73,8 +71,8 @@ await fastify.register(taskRoutes, { prefix: '/api/tasks' });
 await fastify.register(adminRoutes, { prefix: '/api/admin' });
 
 try {
-  await fastify.listen({ port: PORT, host: HOST });
-  fastify.log.info(`Augimo Programa V1.1 running on ${HOST}:${PORT}`);
+  await fastify.listen({ port: config.port, host: config.host });
+  fastify.log.info(`Augimo Programa V1.1 running on ${config.host}:${config.port}`);
 } catch (err) {
   fastify.log.error(err);
   process.exit(1);
