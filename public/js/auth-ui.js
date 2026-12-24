@@ -41,8 +41,7 @@ async function handleRegister(e) {
   try {
     await window.api.register(
       document.getElementById('register-email').value,
-      document.getElementById('register-password').value,
-      document.getElementById('register-role').value
+      document.getElementById('register-password').value
     );
     renderAuthGate();
   } catch (ex) { err.textContent = ex.message; }
